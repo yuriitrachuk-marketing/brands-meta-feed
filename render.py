@@ -10,8 +10,9 @@ ASSETS = Path(__file__).parent / "assets"
 SIZE = 1200
 PANEL_W = 400          # ширина білої панелі
 RIGHT = 363            # правий край тексту
-TEMPLATE_VERSION = "1"  # змінити, коли змінюється дизайн: усі картинки перемалюються
+TEMPLATE_VERSION = "2"  # змінити, коли змінюється дизайн: усі картинки перемалюються
 
+BADGE_COLOR = "#B30000"  # колір плашки знижки (основний червоний сайту)
 SHIPPING_LINES = ("БЕЗКОШТОВНА", "ДОСТАВКА")
 SHIPPING_NOTE = "від 10 000 грн"
 LOGO_BOX = (74, 78, 328, 163)  # куди вписується логотип бренду
@@ -89,6 +90,17 @@ def _plain_background(photo, tolerance=6):
     return tuple((a + b) // 2 for a, b in zip(lo, hi))
 
 
+def _discount_badge(d, percent):
+    """Плашка зі знижкою над цінами, правий край збігається з ціною."""
+    text, f = f"−{percent}%", font(42, 800)
+    box = (RIGHT - 150, 586, RIGHT, 644)
+    d.rectangle(box, fill=BADGE_COLOR)
+    b, digit = f.getbbox(text, anchor="ls"), f.getbbox("0", anchor="ls")
+    x = (box[0] + box[2]) / 2 - (b[0] + b[2]) / 2
+    y = (box[1] + box[3]) / 2 - (digit[1] + digit[3]) / 2
+    d.text((x, y), text, font=f, fill="white", anchor="ls")
+
+
 def fit_photo(photo):
     photo = ImageOps.exif_transpose(photo)
     if photo.mode in ("RGBA", "LA", "P"):
@@ -125,6 +137,9 @@ def render(photo, brand, price, old_price=None):
     _text(d, 467, SHIPPING_NOTE, 18, 380)
 
     if old_price and old_price > price:
+        percent = int(100 * (1 - price / old_price) + 0.5)
+        if percent >= 1:
+            _discount_badge(d, percent)
         l, t, r, b = _text(d, 666, fmt(old_price), 30, 400, right=361)
         d.rectangle((l - 1, 679, r, 680), fill="black")
     _text(d, 716, fmt(price), 47.6, 800)
